@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🏎️ Multiplayer Racing - Play with Friends!</title>
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        .game-container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 30px;
+            padding: 30px;
+            max-width: 900px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: #fff;
+            font-size: 2rem;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px rgba(255, 107, 107, 0.5);
+        }
+
+        .subtitle {
+            text-align: center;
+            color: rgba(255, 255, 255, 0.7);
+            margin-bottom: 25px;
+        }
+
+        /* Menu Screen */
+        .menu-screen {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .menu-options {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .btn {
+            padding: 16px 24px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-host {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            color: white;
+        }
+
+        .btn-host:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(255, 107, 107, 0.4);
+        }
+
+        .btn-join {
+            background: linear-gradient(135deg, #00d2ff, #3a7bd5);
+            color: white;
+        }
+
+        .btn-join:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 210, 255, 0.4);
+        }
+
+        .btn:disabled {
+            background: #555;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Room Code Display */
+        .room-code-display {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .room-code-display h3 {
+            color: #fff;
+            margin-bottom: 10px;
+        }
+
+        .room-code {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: #00d2ff;
+            letter-spacing: 5px;
+            text-shadow: 0 0 20px rgba(0, 210, 255, 0.5);
+        }
+
+        .copy-btn {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 10px;
+            font-size: 0.9rem;
+        }
+
+        .copy-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        /* Join Screen */
+        .join-screen {
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        input {
+            padding: 14px 18px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            font-size: 1.1rem;
+            outline: none;
+            transition: 0.3s;
+            text-align: center;
+        }
+
+        input::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        input:focus {
+            border-color: #00d2ff;
+            box-shadow: 0 0 15px rgba(0, 210, 255, 0.3);
+        }
+
+        /* Players List */
+        .players-section {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .players-section h3 {
+            color: #fff;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        .players-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .player-tag {
+            background: linear-gradient(135deg, #a8e063, #56ab2f);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-size: 1rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .player-tag.host {
+            background: linear-gradient(135deg, #ffd700, #ffaa00);
+        }
+
+        .player-tag .car {
+            font-size: 1.3rem;
+        }
+
+        .waiting-text {
+            color: rgba(255, 255, 255, 0.6);
+            text-align: center;
+            padding: 20px;
+        }
+
+        /* Race Screen */
+        .race-screen {
+            display: none;
+        }
+
+        /* Race Track */
+        .race-track {
+            background: #2d2d2d;
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            overflow-x: auto;
+        }
+
+        .track-lane {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            margin-bottom: 10px;
+            background: #1a1a1a;
+            border-radius: 12px;
+            min-width: 700px;
+        }
+
+        .lane-number {
+            width: 35px;
+            height: 35px;
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-weight: 800;
+            margin-right: 12px;
+            flex-shrink: 0;
+        }
+
+        .track {
+            flex: 1;
+            height: 35px;
+            background: #444;
+            border-radius: 17px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .track-finish {
+            position: absolute;
+            right: 20px;
+            top: 0;
+            bottom: 0;
+            width: 40px;
+            background: repeating-linear-gradient(
+                45deg,
+                #fff,
+                #fff 6px,
+                #000 6px,
+                #000 12px
+            );
+            z-index: 1;
+        }
+
+        .car {
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 1.8rem;
+            transition: left 0.5s ease;
+            z-index: 2;
+        }
+
+        .player-name-display {
+            width: 100px;
+            color: #fff;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-align: right;
+            margin-right: 12px;
+            flex-shrink: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .player-progress {
+            width: 65px;
+            color: #00d2ff;
+            font-size: 0.85rem;
+            font-weight: 800;
+            text-align: left;
+            margin-left: 12px;
+            flex-shrink: 0;
+        }
+
+        /* Your Turn Indicator */
+        .your-turn {
+            text-align: center;
+            padding: 20px;
+            background: linear-gradient(135deg, #00d2ff, #3a7bd5);
+            border-radius: 20px;
+            margin-bottom: 20px;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+
+        .your-turn h2 {
+            color: white;
+            font-size: 1.5rem;
+        }
+
+        .your-turn .waiting {
+            background: rgba(255, 255, 255, 0.1);
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .dice-area {
+            display: flex;
+            justify-content: center;
+            margin: 10px 0;
+        }
+
+        .dice {
+            width: 100px;
+            height: 100px;
+            background: white;
+            border-radius: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 3.5rem;
+            font-weight: 800;
+            color: #1a1a2e;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            transition: transform 0.5s ease;
+        }
+
+        .dice.rolling {
+            animation: rollDice 0.5s ease-in-out;
+        }
+
+        @keyframes rollDice {
+            0% { transform: rotate(0deg) scale(1); }
+            25% { transform: rotate(90deg) scale(1.2); }
+            50% { transform: rotate(180deg) scale(1.1); }
+            75% { transform: rotate(270deg) scale(1.2); }
+            100% { transform: rotate(360deg) scale(1); }
+        }
+
+        .btn-roll {
+            background: linear-gradient(135deg, #00d2ff, #3a7bd5);
+            color: white;
+            font-size: 1.5rem;
+            padding: 20px 60px;
+        }
+
+        .btn-roll:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 210, 255, 0.4);
+        }
+
+        /* Status */
+        .status {
+            text-align: center;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 1rem;
+        }
+
+        /* Winner */
+        .winner {
+            text-align: center;
+            padding: 30px;
+            background: linear-gradient(135deg, #ffd700, #ffaa00);
+            border-radius: 25px;
+            margin-top: 20px;
+            animation: winnerPop 0.5s ease;
+        }
+
+        @keyframes winnerPop {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .winner h2 {
+            color: #1a1a2e;
+            font-size: 1.8rem;
+        }
+
+        .winner .winner-name {
+            color: #d62828;
+            font-size: 2.5rem;
+            font-weight: 800;
+        }
+
+        /* Back Button */
+        .btn-back {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            width: 100%;
+            margin-bottom: 15px;
+        }
+
+        .btn-back:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        /* Hidden */
+        .hidden {
+            display: none !important;
+        }
+
+        /* Connection Status */
+        .connection-status {
+            text-align: center;
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        .status-connected {
+            background: rgba(168, 224, 99, 0.3);
+            color: #a8e063;
+        }
+
+        .status-connecting {
+            background: rgba(255, 107, 107, 0.3);
+            color: #ff6b6b;
+        }
+
+        /* Instructions */
+        .instructions {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.9rem;
+            text-align: left;
+        }
+
+        .instructions h4 {
+            color: #fff;
+            margin-bottom: 10px;
+        }
+
+        .instructions ol {
+            padding-left: 20px;
+        }
+
+        .instructions li {
+            margin-bottom: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>🏎️ Multiplayer Racing 🏎️</h1>
+        <p class="subtitle">Race with friends on different devices!</p>
+
+        <!-- Menu Screen -->
+        <div class="menu-screen" id="menuScreen">
+            <div class="menu-options">
+                <button class="btn btn-host" onclick="showHostScreen()">🎮 Create Room</button>
+                <button class="btn btn-join" onclick="showJoinScreen()">🔗 Join Room</button>
+            </div>
+            
+            <div class="instructions">
+                <h4>How to Play:</h4>
+                <ol>
+                    <li><strong>Host:</strong> Click "Create Room" to generate a room code</li>
+                    <li><strong>Share:</strong> Share the room code with your friends</li>
+                    <li><strong>Join:</strong> Friends click "Join Room" and enter the code</li>
+                    <li><strong>Race:</strong> All players roll dice to move forward. First to 100% wins!</li>
+                </ol>
+            </div>
+        </div>
+
+        <!-- Host Screen -->
+        <div class="menu-screen hidden" id="hostScreen">
+            <button class="btn btn-back" onclick="showMenu()">← Back</button>
+            
+            <div class="room-code-display">
+                <h3>Your Room Code:</h3>
+                <div class="room-code" id="roomCode">------</div>
+                <button class="copy-btn" onclick="copyRoomCode()">📋 Copy Code</button>
+            </div>
+
+            <div class="players-section">
+                <h3>Players Waiting:</h3>
+                <div class="players-list" id="hostPlayersList">
+                    <p class="waiting-text">Waiting for players to join...</p>
+                </div>
+            </div>
+
+            <button class="btn btn-host" id="startRaceBtn" onclick="startRace()" disabled>🏁 Start Race</button>
+        </div>
+
+        <!-- Join Screen -->
+        <div class="join-screen menu-screen hidden" id="joinScreen">
+            <button class="btn btn-back" onclick="showMenu()">← Back</button>
+            
+            <div class="input-group">
+                <input type="text" id="playerNameInput" placeholder="Your Name" maxlength="15">
+                <input type="text" id="roomCodeInput" placeholder="Room Code" maxlength="6" style="text-transform: uppercase;">
+                <button class="btn btn-join" onclick="joinRoom()">🚀 Join Room</button>
+            </div>
+            
+            <p class="status hidden" id="joinStatus"></p>
+        </div>
+
+        <!-- Race Screen -->
+        <div class="race-screen" id="raceScreen">
+            <div class="players-section">
+                <h3>🏆 Race Progress</h3>
+                <div class="race-track" id="raceTrack"></div>
+            </div>
+
+            <div class="your-turn" id="turnIndicator">
+                <h2 id="turnText">🎲 Waiting for your turn...</h2>
+            </div>
+
+            <div class="controls" id="controls">
+                <div class="dice-area">
+                    <div class="dice" id="dice">🎲</div>
+                </div>
+                <button class="btn btn-roll" id="rollBtn" onclick="rollDice()">🎲 Roll Dice!</button>
+            </div>
+
+            <p class="status" id="raceStatus">Roll the dice to move forward!</p>
+
+            <button class="btn btn-back" onclick="leaveRace()">🚪 Leave Race</button>
+        </div>
+    </div>
+
+    <script>
+        // Game Configuration
+        const CAR_EMOJIS = ['🚗', '🚙', '🏎️', '🚕', '🚌', '🚓', '🚑', '🚒', '🚐', '🛻', '🚚', '🚛'];
+        const FINISH_LINE = 100;
+        
+        // Game State
+        let peer = null;
+        let connections = [];
+        let isHost = false;
+        let myName = '';
+        let myCarIndex = 0;
+        let roomCode = '';
+        let players = [];
+        let positions = {};
+        let currentTurn = 0;
+        let gameStarted = false;
+        let myId = null;
+
+        // DOM Elements
+        const menuScreen = document.getElementById('menuScreen');
+        const hostScreen = document.getElementById('hostScreen');
+        const joinScreen = document.getElementById('joinScreen');
+        const raceScreen = document.getElementById('raceScreen');
+        const roomCodeDisplay = document.getElementById('roomCode');
+        const hostPlayersList = document.getElementById('hostPlayersList');
+        const startRaceBtn = document.getElementById('startRaceBtn');
+        const raceTrack = document.getElementById('raceTrack');
+        const turnIndicator = document.getElementById('turnIndicator');
+        const turnText = document.getElementById('turnText');
+        const dice = document.getElementById('dice');
+        const rollBtn = document.getElementById('rollBtn');
+        const raceStatus = document.getElementById('raceStatus');
+
+        // Screen Navigation
+        function showMenu() {
+            menuScreen.classList.remove('hidden');
+            hostScreen.classList.add('hidden');
+            joinScreen.classList.add('hidden');
+            raceScreen.classList.add('hidden');
+            
+            if (peer) {
+                peer.destroy();
+                peer = null;
+            }
+            connections = [];
+            isHost = false;
+            players = [];
+            positions = {};
+            gameStarted = false;
+        }
+
+        function showHostScreen() {
+            menuScreen.classList.add('hidden');
+            hostScreen.classList.remove('hidden');
+            createRoom();
+        }
+
+        function showJoinScreen() {
+            menuScreen.classList.add('hidden');
+            joinScreen.classList.remove('hidden');
+        }
+
+        // Generate Room Code
+        function generateRoomCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            for (let i = 0; i < 6; i++) {
+                code += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return code;
+        }
+
+        // Create Room (Host)
+        function createRoom() {
+            isHost = true;
+            roomCode = generateRoomCode();
+            roomCodeDisplay.textContent = roomCode;
+            
+            // Add host as first player
+            myName = 'Host';
+            myCarIndex = 0;
+            players.push({ id: 'host', name: myName, carIndex: myCarIndex });
+            positions[myName] = 0;
+            
+            // Create peer with room code as ID
+            peer = new Peer('RACE-' + roomCode, {
+                debug: 1
+            });
+            
+            peer.on('open', (id) => {
+                myId = id;
+                console.log('Host created with ID:', id);
+            });
+            
+            peer.on('connection', (conn) => {
+                handleConnection(conn);
+            });
+            
+            peer.on('error', (err) => {
+                console.error('Peer error:', err);
+                alert('Error creating room. Please try again.');
+            });
+            
+            updateHostPlayersList();
+        }
+
+        // Handle incoming connection
+        function handleConnection(conn) {
+            conn.on('open', () => {
+                connections.push(conn);
+                console.log('Player connected');
+                
+                // Send current game state to new player
+                conn.send({
+                    type: 'welcome',
+                    players: players,
+                    positions: positions,
+                    gameStarted: gameStarted,
+                    currentTurn: currentTurn
+                });
+            });
+            
+            conn.on('data', (data) => {
+                handleMessage(data, conn);
+            });
+            
+            conn.on('close', () => {
+                connections = connections.filter(c => c !== conn);
+            });
+        }
+
+        // Handle messages
+        function handleMessage(data, conn) {
+            if (data.type === 'join') {
+                // New player joining
+                const newPlayer = {
+                    id: conn.peer,
+                    name: data.name,
+                    carIndex: players.length
+                };
+                players.push(newPlayer);
+                positions[data.name] = 0;
+                
+                // Broadcast to all players
+                broadcast({
+                    type: 'playerJoined',
+                    player: newPlayer,
+                    players: players,
+                    positions: positions
+                });
+                
+                updateHostPlayersList();
+            }
+            
+            if (data.type === 'roll') {
+                // Player rolled dice
+                const playerName = data.name;
+                const roll = data.roll;
+                positions[playerName] = Math.min(positions[playerName] + (roll * 10), FINISH_LINE);
+                currentTurn = (currentTurn + 1) % players.length;
+                
+                // Check for winner
+                if (positions[playerName] >= FINISH_LINE) {
+                    gameStarted = false;
+                    broadcast({
+                        type: 'gameOver',
+                        winner: playerName,
+                        positions: positions,
+                        players: players
+                    });
+                    showWinnerScreen(playerName);
+                } else {
+                    broadcast({
+                        type: 'playerRolled',
+                        player: playerName,
+                        roll: roll,
+                        positions: positions,
+                        currentTurn: currentTurn
+                    });
+                    updateRaceScreen();
+                }
+            }
+            
+            if (data.type === 'startGame') {
+                gameStarted = true;
+                currentTurn = 0;
+                players.forEach(p => positions[p.name] = 0);
+                
+                broadcast({
+                    type: 'gameStarted',
+                    players: players,
+                    currentTurn: currentTurn
+                });
+                
+                showRaceScreen();
+            }
+        }
+
+        // Broadcast to all connections
+        function broadcast(data) {
+            connections.forEach(conn => {
+                if (conn.open) {
+                    conn.send(data);
+                }
+            });
+        }
+
+        // Update host players list
+        function updateHostPlayersList() {
+            hostPlayersList.innerHTML = players.map((p, i) => `
+                <div class="player-tag ${i === 0 ? 'host' : ''}">
+                    <span class="car">${CAR_EMOJIS[p.carIndex % CAR_EMOJIS.length]}</span>
+                    ${p.name} ${i === 0 ? '(Host)' : ''}
+                </div>
+            `).join('');
+            
+            // Enable start button if at least 2 players
+            startRaceBtn.disabled = players.length < 2;
+        }
+
+        // Start Race (Host)
+        function startRace() {
+            if (players.length < 2) {
+                alert('Need at least 2 players to start!');
+                return;
+            }
+            
+            handleMessage({ type: 'startGame' }, null);
+        }
+
+        // Join Room
+        function joinRoom() {
+            const name = document.getElementById('playerNameInput').value.trim();
+            const code = document.getElementById('roomCodeInput').value.trim().toUpperCase();
+            
+            if (!name) {
+                alert('Please enter your name!');
+                return;
+            }
+            
+            if (!code) {
+                alert('Please enter room code!');
+                return;
+            }
+            
+            myName = name;
+            
+            // Connect to host
+            peer = new Peer({
+                debug: 1
+            });
+            
+            peer.on('open', (id) => {
+                myId = id;
+                const conn = peer.connect('RACE-' + code, {
+                    reliable: true
+                });
+                
+                conn.on('open', () => {
+                    // Send join request
+                    conn.send({
+                        type: 'join',
+                        name: myName
+                    });
+                    
+                    connections.push(conn);
+                    
+                    conn.on('data', (data) => {
+                        handleClientMessage(data, conn);
+                    });
+                });
+                
+                conn.on('close', () => {
+                    alert('Disconnected from room!');
+                    showMenu();
+                });
+                
+                peer.on('error', (err) => {
+                    console.error('Connection error:', err);
+                    alert('Could not connect to room. Check the code and try again.');
+                });
+            });
+            
+            peer.on('error', (err) => {
+                console.error('Peer error:', err);
+                alert('Could not connect to room. The code may be wrong.');
+            });
+        }
+
+        // Handle messages for client
+        function handleClientMessage(data, conn) {
+            if (data.type === 'welcome') {
+                players = data.players;
+                positions = data.positions;
+                gameStarted = data.gameStarted;
+                currentTurn = data.currentTurn;
+                
+                // Find my car index
+                const me = players.find(p => p.name === myName);
+                if (me) myCarIndex = me.carIndex;
+                
+                if (gameStarted) {
+                    showRaceScreen();
+                }
+            }
+            
+            if (data.type === 'playerJoined') {
+                players = data.players;
+                positions = data.positions;
+            }
+            
+            if (data.type === 'gameStarted') {
+                players = data.players;
+                currentTurn = data.currentTurn;
+                gameStarted = true;
+                players.forEach(p => positions[p.name] = 0);
+                showRaceScreen();
+            }
+            
+            if (data.type === 'playerRolled') {
+                positions = data.positions;
+                currentTurn = data.currentTurn;
+                updateRaceScreen();
+            }
+            
+            if (data.type === 'gameOver') {
+                positions = data.positions;
+                gameStarted = false;
+                showWinnerScreen(data.winner);
+            }
+        }
+
+        // Show Race Screen
+        function showRaceScreen() {
+            menuScreen.classList.add('hidden');
+            hostScreen.classList.add('hidden');
+            joinScreen.classList.add('hidden');
+            raceScreen.style.display = 'block';
+            
+            updateRaceScreen();
+        }
+
+        // Update Race Screen
+        function updateRaceScreen() {
+            // Render track
+            raceTrack.innerHTML = players.map((p, index) => `
+                <div class="track-lane">
+                    <div class="lane-number">${index + 1}</div>
+                    <div class="player-name-display">${CAR_EMOJIS[p.carIndex % CAR_EMOJIS.length]} ${p.name}</div>
+                    <div class="track">
+                        <div class="track-finish"></div>
+                        <div class="car" style="left: ${positions[p.name]}%">${CAR_EMOJIS[p.carIndex % CAR_EMOJIS.length]}</div>
+                    </div>
+                    <div class="player-progress">${positions[p.name]}%</div>
+                </div>
+            `).join('');
+            
+            // Check if it's my turn
+            const currentPlayer = players[currentTurn];
+            const isMyTurn = currentPlayer && currentPlayer.name === myName;
+            
+            if (isMyTurn) {
+                turnIndicator.classList.remove('waiting');
+                turnIndicator.style.background = 'linear-gradient(135deg, #00d2ff, #3a7bd5)';
+                turnText.textContent = "🎲 YOUR TURN! Roll the dice!";
+                rollBtn.disabled = false;
+                rollBtn.textContent = "🎲 Roll Dice!";
+                raceStatus.textContent = "Roll the dice to move forward!";
+            } else {
+                turnIndicator.classList.add('waiting');
+                turnIndicator.style.background = 'rgba(255, 255, 255, 0.1)';
+                turnText.textContent = `⏳ Waiting for ${currentPlayer ? currentPlayer.name : '...'}`;
+                rollBtn.disabled = true;
+                rollBtn.textContent = "⏳ Wait for your turn";
+                raceStatus.textContent = `${currentPlayer ? currentPlayer.name : 'Someone'} is rolling...`;
+            }
+        }
+
+        // Roll Dice
+        function rollDice() {
+            if (!isHost) {
+                // Send roll request to host
+                const conn = connections[0];
+                if (conn && conn.open) {
+                    conn.send({
+                        type: 'roll',
+                        name: myName,
+                        roll: Math.floor(Math.random() * 6) + 1
+                    });
+                }
+            } else {
+                // Host processes roll locally
+                const player = players[currentTurn];
+                const roll = Math.floor(Math.random() * 6) + 1;
+                positions[player.name] = Math.min(positions[player.name] + (roll * 10), FINISH_LINE);
+                
+                if (positions[player.name] >= FINISH_LINE) {
+                    gameStarted = false;
+                    showWinnerScreen(player.name);
+                    broadcast({
+                        type: 'gameOver',
+                        winner: player.name,
+                        positions: positions,
+                        players: players
+                    });
+                } else {
+                    currentTurn = (currentTurn + 1) % players.length;
+                    broadcast({
+                        type: 'playerRolled',
+                        player: player.name,
+                        roll: roll,
+                        positions: positions,
+                        currentTurn: currentTurn
+                    });
+                    updateRaceScreen();
+                }
+            }
+            
+            // Dice animation
+            rollBtn.disabled = true;
+            dice.classList.add('rolling');
+            
+            let rollCount = 0;
+            const rollInterval = setInterval(() => {
+                dice.textContent = Math.floor(Math.random() * 6) + 1;
+                rollCount++;
+                if (rollCount > 10) {
+                    clearInterval(rollInterval);
+                    dice.classList.remove('rolling');
+                }
+            }, 50);
+        }
+
+        // Show Winner Screen
+        function showWinnerScreen(winner) {
+            raceTrack.innerHTML = `
+                <div class="winner">
+                    <h2>🎉 RACE WINNER! 🎉</h2>
+                    <p>Winner:</p>
+                    <div class="winner-name">🏆 ${winner} 🏆</div>
+                    <p>Reached 100% first!</p>
+                </div>
+            `;
+            
+            turnIndicator.classList.add('hidden');
+            rollBtn.disabled = true;
+            rollBtn.textContent = "🏁 Race Finished!";
+            raceStatus.textContent = "The race is over!";
+            
+            // Confetti
+            createConfetti();
+        }
+
+        // Create Confetti
+        function createConfetti() {
+            for (let i = 0; i < 50; i++) {
+                const confetti = document.createElement('div');
+                confetti.style.cssText = `
+                    position: fixed;
+                    width: 10px;
+                    height: 10px;
+                    background: ${['#ff6b6b', '#ffd700', '#00d2ff', '#a8e063', '#ff9ff3'][Math.floor(Math.random() * 5)]};
+                    left: ${Math.random() * 100}vw;
+                    top: -10px;
+                    animation: confettiFall ${2 + Math.random() * 2}s linear forwards;
+                    z-index: 1000;
+                `;
+                document.body.appendChild(confetti);
+                
+                setTimeout(() => confetti.remove(), 4000);
+            }
+            
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes confettiFall {
+                    to {
+                        transform: translateY(100vh) rotate(720deg);
+                    }
+                }
+            `;
+            document.head.appendChild(style);
+        }
+
+        // Leave Race
+        function leaveRace() {
+            showMenu();
+        }
+
+        // Copy Room Code
+        function copyRoomCode() {
+            navigator.clipboard.writeText(roomCode);
+            alert('Room code copied!');
+        }
+    </script>
+</body>
+</html>
